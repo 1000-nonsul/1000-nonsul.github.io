@@ -93,7 +93,7 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
 .rs .ct{flex:none;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:20px;background:#efeff8;color:#4a4892;margin-top:2px}
 .rs .ct.c상향{background:#fdeedd;color:#b25e0c}.rs .ct.c하향{background:#e8f3ec;color:#2f6b45}.rs .ct.c추가{background:#f1f2f5;color:#5b616e}
 .rs .ru{flex:1;font-size:14px;line-height:1.45}.rs .ru small{color:#8a909a}
-.rs .rd{flex:none;text-align:right;font-size:12px;color:#555;line-height:1.55}
+.rs .rd{flex:0 1 auto;max-width:58%;text-align:right;font-size:12px;color:#555;line-height:1.55}
 .rs .tbd{color:#c4670f}
 .rs table.tl td{text-align:left;padding:7px 4px;border-bottom:1px solid #eef0f4;font-size:13px}
 .rs table.tl td.h{white-space:nowrap;color:#4a4892;width:1%}
@@ -304,7 +304,7 @@ function render(){
      '<div><div class="v">'+fmt(DATA.classAvg[latest])+'</div><div class="k">반 평균</div></div>'+
      '</div></div>';
 
-  if(X && DATA.shown<DATA.classAvg.length) h+='<div class="note2" style="margin:0 8px 14px">학생 화면에는 '+DATA.shown+'회까지만 공개 중입니다.</div>';
+  if(X && DATA.shown<DATA.classAvg.length) h+='<div class="note2" style="margin:8px 16px 0">'+(DATA.shown?'학생 화면에는 '+DATA.shown+'회까지만 공개 중입니다.':'학생 화면에는 아직 공개된 회차가 없습니다.')+'</div>';
 
   // 코멘트
   h+=commentCard(X,isVoid)+sheetCard();
