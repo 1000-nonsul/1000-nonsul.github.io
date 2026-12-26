@@ -18,22 +18,53 @@
 html,body{margin:0;height:100%;background:#f2f3f5}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 p{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;text-align:center;margin-top:40vh;color:#555}
+#box{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#f2f3f5;color:#333;text-align:center;line-height:1.6;word-break:keep-all;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+#box[hidden]{display:none}
+#box b{font-size:19px}
+#box span{max-width:320px}
+#box button{padding:12px 28px;border:0;border-radius:10px;background:#5c5aa3;color:#fff;font-size:16px}
 </style>
 </head>
 <body>
+<div id="box" hidden>
+<b>화면을 열지 못했습니다</b>
+<span>[다시 열기]를 눌러 주세요. 그래도 열리지 않으면 아이폰은 사파리, 안드로이드는 크롬에서 QR코드를 다시 찍어 주세요.</span>
+<button type="button" id="again">다시 열기</button>
+</div>
 <script>
 // ▼ 성적표 웹앱 주소(…/exec)를 따옴표 안에 붙여 넣음
-var WEBAPP = 'https://script.google.com/macros/s/AKfycbyhg-QMqB6NHwdSsYwdzaM3Uc5oekMgXYUaf-di_s2v7gQcqlSHBELKN-83lo1BxWI1jg/exec';
+var WEBAPP = 'https://script.google.com/a/~/macros/s/AKfycbyhg-QMqB6NHwdSsYwdzaM3Uc5oekMgXYUaf-di_s2v7gQcqlSHBELKN-83lo1BxWI1jg/exec';
 
+// 주소 속 a/~/ 는 구글 계정이 여러 개 로그인된 브라우저에서도 열리게 하는 부분이라 지우지 않음
 // 이 주소 뒤에 붙은 ?k=…(개별 링크), ?t=…(선생님 화면)를 그대로 넘김
 if (WEBAPP.indexOf('/exec') < 0 || WEBAPP.indexOf('여기에') >= 0) {
   document.body.innerHTML = '<p>성적표를 준비하고 있습니다. 조금만 기다려 주세요.</p>';
 } else {
-var f = document.createElement('iframe');
-f.src = WEBAPP + location.search;
-f.title = '천승홍논술';
-f.allow = 'clipboard-write';
-document.body.appendChild(f);
+var box = document.getElementById('box'), f, timer;
+
+// 정상 화면은 안에 프레임이 하나 더 있고, 구글 오류 화면에는 없음. 그 수로 열렸는지 확인함
+// 처음에는 위 주소로, 안 열리면 a/~/ 없는 주소로 한 번 더 엶
+function open_(second) {
+  if (f) f.remove();
+  clearInterval(timer);
+  f = document.createElement('iframe');
+  if (second) f.credentialless = true;   // 구글 로그인 정보를 보내지 않고 엶(크롬·삼성 인터넷)
+  f.title = '천승홍논술';
+  f.allow = 'clipboard-write';
+  var began = Date.now(), loaded = 0, me = f;
+  f.onload = function () { loaded = Date.now(); };
+  f.src = (second ? WEBAPP.replace('/a/~/', '/') : WEBAPP) + location.search;
+  document.body.appendChild(f);
+  timer = setInterval(function () {
+    if (me.contentWindow && me.contentWindow.length > 0) { clearInterval(timer); box.hidden = true; return; }
+    var now = Date.now();
+    if (!(loaded && now - loaded > 6000) && now - began < 25000) return;
+    if (loaded && !second) { open_(true); return; }
+    box.hidden = false;   // 늦게라도 열리면 위에서 다시 감춤
+  }, 500);
+}
+document.getElementById('again').onclick = function () { box.hidden = true; open_(false); };
+open_(false);
 }
 </script>
 <noscript><p>자바스크립트를 켜야 성적표가 열립니다.</p></noscript>
