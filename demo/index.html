@@ -286,7 +286,7 @@ function render(){
     if(VIEW==='card'){ app.innerHTML=h.replace(' 학생 성적표',' 학생 상담카드')+cardForm(); bindConsult(); window.scrollTo(0,0); return; }
   }
 
-  if(!X) h+=noticeCard()+noteCard();
+  if(!X) h+=noticeCard()+noteCard()+kingCard();
   var voids=DATA.voids||[];
   var isVoid=function(r){ return voids.indexOf(r)>=0; };   // r: 0부터 센 회차
   if(latest===null&&voids.length){   // 채점 불가 회차만 있을 때: 코멘트와 표만
@@ -822,6 +822,14 @@ function noteCard(){
   else if(n.photos.length<n.max) h+='<label class="btn'+(NB.busy?' off':'')+'">'+(n.photos.length?'사진 더 올리기':'사진 올리기')+'<input type="file" accept="image/*" multiple'+(NB.busy?' disabled':'')+' onchange="sendNotes(this.files)"></label>';
   return h+'<div class="msg" id="nkm">'+esc(NB.msg)+'</div></div>';
 }
+// 결석한 주의 필기의 왕. 이름은 서버가 보내지 않음
+function kingCard(){
+  var L=DATA.kings||[]; if(TEACHER||!DATA.key||!L.length) return '';
+  return '<div class="card sh"><h2>결석한 수업의 필기</h2>'+L.map(function(k,i){
+    var same=L.filter(function(x){return x.week===k.week;}); 
+    return '<button type="button" onclick="openKing('+i+')">'+esc(k.label)+' 수업'+(same.length>1?' ('+(same.indexOf(k)+1)+')':'')+'</button>'; }).join('')+'</div>';
+}
+function openKing(i){ var key=DATA.key, k=DATA.kings[i]; showPhotos(k.label+' 수업 필기',k.photos,0,function(tok,ok,bad){ google.script.run.withSuccessHandler(ok).withFailureHandler(bad).kingPhoto(key,k.week,tok); }); }
 function drawNote(){ var e=document.getElementById('nk'); if(e&&DATA) e.outerHTML=noteCard(); }
 function noteSay(t){ NB.msg=t; var m=document.getElementById('nkm'); if(m) m.textContent=t; }
 function noteSet(who,note){ if(!note) return; note.th=(who.note&&who.note.th)||{}; who.note=note; }
