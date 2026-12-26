@@ -224,6 +224,7 @@ var DEMO={"name":"홍길동","course":"2027 연고대반 (예시)","key":"demo",
     r.myNote=function(){ later({note:noteNow()}); };
     r.myNoteThumbs=function(){ later({}); };
     r.myNotePhoto=function(k,t){ later({img:NOTES[t]}); };
+    r.teacherLogin=function(){ later({key:'demo'}); };
     r.teacherList=function(){ later(TD.list); };
     r.teacherReport=function(t,cn,no,name){ later({report:TD.reports[cn+'|'+no+'|'+name]}); };
     r.saveConsult=function(t,cn,no,name,d){ var rp=TD.reports[cn+'|'+no+'|'+name], t2=now(); rp.consult=Object.assign(rp.consult||{},d,{savedAt:t2});
@@ -237,7 +238,8 @@ var DEMO={"name":"홍길동","course":"2027 연고대반 (예시)","key":"demo",
 <script>
 var REPORTS = null;
 var BAD_LINK = false;
-var TEACHER = (/[?&]t=/.test(location.search)?'demo':null);
+var TEACHER = (/[?&]t=/.test(location.search)?'demo':null);   // 선생님 주소에 붙은 코드. 이것만으로는 자료가 나오지 않음
+var TKEY = '';   // 비밀번호를 확인한 기기의 열쇠
 var TL = null, TC = 0, TQ = '', VIEW = 'report';
 var DATA = REPORTS ? REPORTS[0] : null;
 var MAX_NEW = {'문장력':17,'이해력':21,'논리력':21,'창의력':26};   // 기본 15 + 항목 85 = 100
@@ -363,21 +365,43 @@ var MARK='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMwAAADMCAMAAAAI/LzAAAAA
 function head(title,sub){return '<div class="head"><div class="txt"><div class="acad">로고스논술구술학원 대표강사 천승홍</div><h1>'+title+'</h1>'+sub+'</div><img class="mark" src="'+MARK+'" alt="천승홍 선생님"></div>';}
 
 function teacherStart(){
+  TKEY='demo';
+  if(!TKEY){ teacherLogin(''); return; }
   var app=document.getElementById('app');
   app.innerHTML=head('상담용 성적표','')+'<div class="empty">불러오는 중입니다.</div>';
   google.script.run.withSuccessHandler(function(res){
-    if(!res||res.error){ app.innerHTML=head('상담용 성적표','')+'<div class="empty">'+(res&&res.error==='locked'?'코드가 여러 번 틀려 잠시 열 수 없습니다. 10분 뒤에 다시 열어 주세요.':'주소가 올바르지 않습니다.')+'</div>'; return; }
-    TL=res; TC=0; renderList();
-  }).withFailureHandler(function(){ app.innerHTML=head('상담용 성적표','')+'<div class="empty">잠시 뒤에 다시 열어 주세요.</div>'; }).teacherList(TEACHER);
+    if(!res||res.error){ teacherLogin('비밀번호가 바뀌었습니다. 새 비밀번호를 입력해 주세요.'); return; }
+    TL=res; TC=0; renderList(); SV.stop=false; pump();
+  }).withFailureHandler(function(){ app.innerHTML=head('상담용 성적표','')+'<div class="empty">잠시 뒤에 다시 열어 주세요.</div>'; }).teacherList(TKEY);
+}
+function teacherLogin(msg){
+  keep('cn_tkey',''); TKEY=''; TL=null; DATA=null;
+  document.getElementById('app').innerHTML=head('상담용 성적표','')+'<div class="login"><p>비밀번호를 입력해 주세요. 이 기기에서는 한 번만 입력하면 됩니다.</p>'+
+    '<form id="tf"><label for="tp">비밀번호</label><input id="tp" type="password" autocomplete="current-password" maxlength="60">'+
+    '<button id="tb" type="submit">열기</button><div class="err" id="te"></div></form></div>';
+  var p=document.getElementById('tp'), b=document.getElementById('tb'), e=document.getElementById('te');
+  e.textContent=msg;
+  document.getElementById('tf').onsubmit=function(ev){
+    ev.preventDefault();
+    if(!p.value.trim()){ e.textContent='비밀번호를 입력해 주세요.'; return; }
+    b.disabled=true; e.textContent='';
+    google.script.run.withSuccessHandler(function(res){
+      if(res&&res.key){ keep('cn_tkey',res.key); teacherStart(); return; }
+      b.disabled=false;
+      e.textContent={bad:'비밀번호가 맞지 않습니다.',locked:'비밀번호가 여러 번 틀려 잠시 열 수 없습니다. 10분 뒤에 다시 입력해 주세요.',code:'주소가 올바르지 않습니다.',unset:'비밀번호를 아직 준비하고 있습니다. 잠시 뒤에 다시 열어 주세요.'}[res&&res.error]||'잠시 뒤에 다시 해 주세요.';
+    }).withFailureHandler(function(){ b.disabled=false; e.textContent='잠시 뒤에 다시 해 주세요.'; }).teacherLogin(TEACHER,p.value);
+  };
 }
 
 function renderList(){
   flushSave();
+  if(!TKEY){ teacherLogin('비밀번호가 바뀌었습니다. 새 비밀번호를 입력해 주세요.'); return; }
   DATA=null;
   var app=document.getElementById('app'), c=TL.courses[TC];
   var h=head('상담용 성적표','<div class="sub">'+(c?esc(c.label):'')+'</div>');
   if(TL.courses.length>1) h+='<div class="tabs">'+TL.courses.map(function(x,i){return '<button class="'+(i===TC?'on':'')+'" onclick="TC='+i+';renderList()">'+esc(x.label)+'</button>';}).join('')+'</div>';
   h+='<div class="card"><input class="search" id="q" placeholder="학생 이름 검색" value="'+esc(TQ)+'"><div class="names" id="names"></div></div>';
+  h+='<div class="leave"><button type="button" onclick="teacherLogin(\'\')">이 기기에서 로그아웃</button></div>';
   app.innerHTML=h;
   var q=document.getElementById('q'); q.oninput=function(){ TQ=q.value; drawNames(); };
   drawNames(); window.scrollTo(0,0);
@@ -676,7 +700,7 @@ function pump(){
     SV.busy=false; job.sent=false;
     if(err==='closed'){ SV.stop=true; saveMsg(who,'지금은 상담카드를 작성할 수 없습니다.'); return; }
     if(err==='nomatch'){ SV.stop=true; saveMsg(who,'저장하지 못했습니다. 화면을 닫고 다시 로그인해 주세요.'); return; }
-    if(err==='locked'||err==='bad'){ SV.stop=true; saveMsg(who,'저장하지 못했습니다. 선생님 전용 주소로 다시 접속해 주세요.'); return; }
+    if(err==='login'){ SV.stop=true; TKEY=''; saveMsg(who,'저장하지 못했습니다. 비밀번호가 바뀌었으니 목록으로 돌아가 새 비밀번호를 입력해 주세요.'); return; }
     saveMsg(who,'저장하지 못했습니다. 잠시 뒤 다시 저장합니다.'); setTimeout(pump,5000);
   }
   var run=google.script.run.withSuccessHandler(function(res){
@@ -695,7 +719,7 @@ function pump(){
     }
     pump();
   }).withFailureHandler(function(){ fail(''); });
-  if(t) run.saveConsult(t, who.courseName, who.no, who.name, job.send); else run.saveCard(who.key, job.send);
+  if(t) run.saveConsult(TKEY, who.courseName, who.no, who.name, job.send); else run.saveCard(who.key, job.send);
 }
 // 화면을 닫거나 다른 앱으로 넘어갈 때 남은 내용을 바로 보냄
 window.addEventListener('beforeunload',function(){ flushSave(); });
@@ -706,9 +730,10 @@ function openStudent(i){
   var c=TL.courses[TC], s=c.students[i], app=document.getElementById('app');
   app.innerHTML=head(esc(s.name)+' 학생 성적표','<div class="sub">'+esc(c.label)+'</div>')+'<div class="empty">불러오는 중입니다.</div>';
   google.script.run.withSuccessHandler(function(res){
+    if(res&&res.error==='login'){ teacherLogin('비밀번호가 바뀌었습니다. 새 비밀번호를 입력해 주세요.'); return; }
     if(!res||res.error){ renderList(); return; }
     REPORTS=[res.report]; DATA=res.report; VIEW='report'; render(); window.scrollTo(0,0);
-  }).withFailureHandler(function(){ renderList(); }).teacherReport(TEACHER,c.name,s.no,s.name);
+  }).withFailureHandler(function(){ renderList(); }).teacherReport(TKEY,c.name,s.no,s.name);
 }
 
 function pick(i){ DATA=REPORTS[i]; render(); window.scrollTo(0,0); }
@@ -958,11 +983,33 @@ function chart(tot,avg,voids){
   return s+'</svg>';
 }
 
+// 기기에 남기는 값. 아이폰은 홈 화면용 페이지(HOME) 안에 품긴 이 화면의 기억을 앱을 닫을 때 지우므로, 그 페이지에도 함께 맡김
+var HOME='https://1000-nonsul.github.io', KEPT={};
+function keep(k,v){
+  KEPT[k]=v;
+  try{ if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){}
+  if(window.top!==window) try{ window.top.postMessage({cn:'set',k:k,v:v},HOME); }catch(e){}
+}
+function kept(k){ if(k in KEPT) return KEPT[k]; try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function loadKept(done){
+  var a=window.location.ancestorOrigins, over=false;
+  if(window.top===window||(a&&a.length&&a[a.length-1]!==HOME)){ done(); return; }
+  function end(){ if(over) return; over=true; window.removeEventListener('message',got); done(); }
+  function got(ev){
+    if(ev.origin!==HOME||ev.source!==window.top||!ev.data||ev.data.cn!=='kept') return;
+    var v=ev.data.v||{}; Object.keys(v).forEach(function(k){ if(typeof v[k]==='string'&&v[k]) KEPT[k]=v[k]; });
+    end();
+  }
+  window.addEventListener('message',got);
+  try{ window.top.postMessage({cn:'get'},HOME); }catch(e){}
+  setTimeout(end,1000);   // 답이 없으면 이 화면의 기억만으로 엶
+}
+
 // 이 기기에서 한 번 확인한 학생은 다음부터 바로 엶(개별 링크 코드만 기기에 남김)
 var REMEMBERED=false, RKEY='cn_keys';
-function savedKeys(){ try{ var v=JSON.parse(localStorage.getItem(RKEY)||'[]'); return Array.isArray(v)?v.filter(function(x){return typeof x==='string'&&x;}).slice(0,6):[]; }catch(e){ return []; } }
-function remember(list){ try{ var k=list.map(function(r){return r.key;}).filter(String); if(k.length){ localStorage.setItem(RKEY,JSON.stringify(k)); REMEMBERED=true; } }catch(e){} }
-function forget(){ try{ localStorage.removeItem(RKEY); }catch(e){} REMEMBERED=false; REPORTS=null; DATA=null; VIEW='report'; render(); window.scrollTo(0,0); }
+function savedKeys(){ try{ var v=JSON.parse(kept(RKEY)||'[]'); return Array.isArray(v)?v.filter(function(x){return typeof x==='string'&&x;}).slice(0,6):[]; }catch(e){ return []; } }
+function remember(list){ try{ var k=list.map(function(r){return r.key;}).filter(String); if(k.length){ keep(RKEY,JSON.stringify(k)); REMEMBERED=true; } }catch(e){} }
+function forget(){ keep(RKEY,''); REMEMBERED=false; REPORTS=null; DATA=null; VIEW='report'; render(); window.scrollTo(0,0); }
 function leaveBar(){ return REMEMBERED?'<div class="leave"><button type="button" onclick="forget()">다른 학생으로 보기</button></div>':''; }
 function start(){
   if(TEACHER){ teacherStart(); return; }
@@ -971,11 +1018,11 @@ function start(){
   document.getElementById('app').innerHTML=head('성적표','')+'<div class="empty">성적표를 불러오고 있습니다.</div>';
   google.script.run.withSuccessHandler(function(res){
     if(res&&res.reports&&res.reports.length){ REPORTS=res.reports; DATA=REPORTS[0]; REMEMBERED=true; }
-    else { try{ localStorage.removeItem(RKEY); }catch(e){} }
+    else { keep(RKEY,''); }
     render();
   }).withFailureHandler(function(){ render(); }).reopen(keys);
 }
-start();
+loadKept(start);
 </script>
 </body>
 </html>

@@ -63,6 +63,26 @@ function open_(second) {
     box.hidden = false;   // 늦게라도 열리면 위에서 다시 감춤
   }, 500);
 }
+// 아이폰은 안쪽 화면이 남긴 로그인 기억을 앱을 닫을 때 지움. 그래서 이 페이지가 대신 맡아 두었다가 다시 열 때 돌려줌
+var KEEP = ['cn_keys', 'cn_tkey'];
+function mine(w) {   // 이 페이지가 품은 성적표 화면이 보낸 것인지
+  for (var i = 0; i < 5 && w && w !== window; i++) { if (f && w === f.contentWindow) return true; w = w.parent; }
+  return false;
+}
+window.addEventListener('message', function (ev) {
+  var m = ev.data;
+  if (!m || !/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(ev.origin) || !mine(ev.source)) return;
+  try {
+    if (m.cn === 'get') {
+      var v = {};
+      KEEP.forEach(function (k) { v[k] = localStorage.getItem('app_' + k) || ''; });
+      ev.source.postMessage({ cn: 'kept', v: v }, ev.origin);
+    } else if (m.cn === 'set' && KEEP.indexOf(m.k) >= 0) {
+      if (m.v) localStorage.setItem('app_' + m.k, String(m.v).slice(0, 2000)); else localStorage.removeItem('app_' + m.k);
+    }
+  } catch (e) { /* 저장을 막아 둔 브라우저에서는 매번 로그인함 */ }
+});
+
 document.getElementById('again').onclick = function () { box.hidden = true; open_(false); };
 open_(false);
 }
