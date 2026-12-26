@@ -196,12 +196,6 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
 .nt-g>div{position:relative}
 .nt-g .ph{display:block;width:100%;aspect-ratio:3/4;padding:0;border:1px solid #d5d9e0;border-radius:8px;background:#f4f4fa center/cover no-repeat;color:#8a909a;font-size:15px}
 .nt-g .x{position:absolute;top:-7px;right:-7px;width:30px;height:30px;border:2px solid #fff;border-radius:50%;background:#5a6170;color:#fff;font-size:15px;line-height:1;padding:0}
-.nr{border-top:1px solid #eef0f4;padding:12px 0 4px}
-.nr:first-of-type{border-top:0;padding-top:0}
-.nr .nn{display:flex;align-items:center;gap:8px;font-size:15px}
-.nr .nn small{flex:1;font-size:12px;color:#8a909a}
-.nr .kg,#sv .bar2 button.on{background:#ee8a1f;border-color:#ee8a1f;color:#fff}
-.nr .kg{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px}
 #sv .pg{overflow-anchor:none}
 .foot{font-size:11px;color:#8a909a;text-align:center;padding:16px 20px 26px;line-height:1.6}
 </style>
@@ -244,7 +238,6 @@ var DEMO={"name":"홍길동","course":"2027 연고대반 (예시)","key":"demo",
 var REPORTS = null;
 var BAD_LINK = false;
 var TEACHER = (/[?&]t=/.test(location.search)?'demo':null);
-var NOTER = null;
 var TL = null, TC = 0, TQ = '', VIEW = 'report';
 var DATA = REPORTS ? REPORTS[0] : null;
 var MAX_NEW = {'문장력':17,'이해력':21,'논리력':21,'창의력':26};   // 기본 15 + 항목 85 = 100
@@ -902,10 +895,10 @@ function askDropNote(i){
 function openMyNote(i){ var key=DATA.key; showPhotos('내 필기',DATA.note.photos,i,function(tok,ok,bad){ google.script.run.withSuccessHandler(ok).withFailureHandler(bad).myNotePhoto(key,tok); }); }
 
 // 사진을 차례로 불러와 세로로 이어 보여 줌
-function showPhotos(title,photos,from,get,extra){
+function showPhotos(title,photos,from,get){
   closeSheet();
   var v=document.createElement('div'); v.id='sv';
-  v.innerHTML='<div class="bar2"><span>'+esc(title)+'</span>'+(extra||'')+'<button type="button" id="svz">크게</button><button type="button" id="svc">닫기</button></div><div class="pg">'+
+  v.innerHTML='<div class="bar2"><span>'+esc(title)+'</span><button type="button" id="svz">크게</button><button type="button" id="svc">닫기</button></div><div class="pg">'+
     photos.map(function(t,i){ return '<div data-p="'+i+'"><p>'+(i+1)+'번 사진을 불러오고 있습니다.</p></div>'; }).join('')+'</div>';
   document.body.appendChild(v);
   var pg=v.querySelector('.pg'), z=document.getElementById('svz');
@@ -924,44 +917,6 @@ function showPhotos(title,photos,from,get,extra){
   return v;
 }
 
-/* 필기 고르는 화면 (?n=코드) */
-var NL=null, NRUN=0;
-function noterStart(week){
-  var app=document.getElementById('app'), t=head('필기의 왕 고르기',''), run=++NRUN;
-  app.innerHTML=t+'<div class="empty">불러오는 중입니다.</div>';
-  google.script.run.withSuccessHandler(function(res){
-    if(run!==NRUN) return;
-    if(!res||res.error){ app.innerHTML=t+'<div class="empty">주소가 올바르지 않습니다.</div>'; return; }
-    NL=res; drawNoter(); window.scrollTo(0,0); noterThumbs(0,run);
-  }).withFailureHandler(function(){ app.innerHTML=t+'<div class="empty">잠시 뒤에 다시 열어 주세요.</div>'; }).noteList(NOTER,week||'');
-}
-function drawNoter(){
-  var h=head('필기의 왕 고르기',''), groups=[];
-  h+='<div class="card fm"><label>수업 주</label><select onchange="noterStart(this.value)">'+NL.weeks.map(function(w){return '<option value="'+esc(w.week)+'"'+(w.week===NL.week?' selected':'')+'>'+esc(w.label)+(w.week===NL.now?' (받는 중)':'')+'</option>';}).join('')+'</select></div>';
-  NL.list.forEach(function(s,i){ var g=groups.filter(function(x){return x.course===s.course;})[0]; if(!g) groups.push(g={course:s.course,label:s.label,at:[]}); g.at.push(i); });
-  if(!groups.length) h+='<div class="empty">올라온 필기가 없습니다.</div>';
-  groups.forEach(function(g){
-    h+='<div class="card"><h2>'+esc(g.label)+' <span style="font-size:12px;color:#8a909a;font-weight:400">'+g.at.length+'명</span></h2>'+g.at.map(function(i){ var s=NL.list[i];
-      return '<div class="nr"><div class="nn"><b>'+esc(s.name)+'</b><small>'+esc([s.cls,s.photos.length+'장',s.at.slice(5)].filter(String).join(' · '))+'</small>'+(s.king?'<span class="kg">필기의 왕</span>':'')+'</div>'+
-        noteTiles(s.photos,s.th,'openNoter.bind(null,'+i+')','')+'</div>'; }).join('')+'</div>';
-  });
-  document.getElementById('app').innerHTML=h+'<div style="height:20px"></div>';
-}
-function noterThumbs(i,run){
-  var s=NL.list[i]; if(!s||run!==NRUN) return;
-  function go(res){ if(run!==NRUN) return; s.th=res||{}; var y=window.scrollY; drawNoter(); window.scrollTo(0,y); noterThumbs(i+1,run); }
-  google.script.run.withSuccessHandler(go).withFailureHandler(function(){ go(null); }).noteBossThumbs(NOTER,NL.week,s.course,s.no,s.name);
-}
-function openNoter(i,p){
-  var s=NL.list[i], wk=NL.week;
-  showPhotos(s.name,s.photos,p,function(tok,ok,bad){ google.script.run.withSuccessHandler(ok).withFailureHandler(bad).noteBossPhoto(NOTER,wk,s.course,s.no,s.name,tok); },'<button type="button" id="svk"></button>');
-  var b=document.getElementById('svk');
-  function paint(){ b.className=s.king?'on':''; b.textContent=s.king?'선정 취소':'필기의 왕으로 선정'; b.disabled=false; }
-  paint();
-  b.onclick=function(){ var on=!s.king; b.disabled=true; b.textContent='저장 중';
-    google.script.run.withSuccessHandler(function(res){ if(!res||res.error){ b.textContent='저장 실패'; b.disabled=false; return; } s.king=res.king; paint(); var y=window.scrollY; drawNoter(); window.scrollTo(0,y); })
-      .withFailureHandler(function(){ b.textContent='저장 실패'; b.disabled=false; }).setNoteKing(NOTER,wk,s.course,s.no,s.name,on); };
-}
 function scoreTable(cols,isVoid){
   var h='<div class="card"><h2>회차별 득점 현황</h2><div class="tbl"><table><tr><th></th>';
   for(var x=0;x<cols;x++) h+='<th>'+(x+1)+'</th>';
@@ -1010,7 +965,6 @@ function remember(list){ try{ var k=list.map(function(r){return r.key;}).filter(
 function forget(){ try{ localStorage.removeItem(RKEY); }catch(e){} REMEMBERED=false; REPORTS=null; DATA=null; VIEW='report'; render(); window.scrollTo(0,0); }
 function leaveBar(){ return REMEMBERED?'<div class="leave"><button type="button" onclick="forget()">다른 학생으로 보기</button></div>':''; }
 function start(){
-  if(NOTER){ noterStart(); return; }
   if(TEACHER){ teacherStart(); return; }
   var keys=(DATA||BAD_LINK)?[]:savedKeys();
   if(!keys.length){ render(); return; }
