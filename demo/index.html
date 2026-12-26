@@ -477,7 +477,7 @@ function trio(k){ return '<div class="g3">'+inp(k+'Univ','대학')+inp(k+'Dept',
 function personal(){
   var c=DATA.consult||{};
   return '<div class="sec">인적 사항</div><div><div class="g">'+inp('school','학교')+
-     '<div><label>재수 여부</label><select data-k="grade">'+['','고3','N수','검정고시','반수'].map(function(o){return '<option'+((c.grade||'')===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div>'+
+     '<div><label>재학·졸업 구분</label><select data-k="grade">'+['','고3','N수','검정고시','반수'].map(function(o){return '<option'+((c.grade||'')===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select></div>'+
      '</div><div style="margin-top:8px">'+inp('gradeNote','재학 대학(반수)')+'</div>'+
      contactRow()+
      '<div style="margin-top:8px">'+inp('email','이메일','','email')+'</div></div>';
