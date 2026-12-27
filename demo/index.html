@@ -43,6 +43,7 @@ details[open] summary span{transform:rotate(180deg)}
 .legend i{display:inline-block;width:16px;height:0;border-top:2.4px solid #4a4892;vertical-align:middle;margin-right:4px}
 .legend i.d{border-top:2.4px dashed #9aa3b0}
 .bar{margin-bottom:14px}
+.bar .bl small{margin-left:6px;font-size:12px;font-weight:400;color:#6b7280}
 .bl{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
 .bl span{color:#4a4892;font-weight:700}
 .track{position:relative;height:10px;background:#e8ebf0;border-radius:5px}
@@ -322,11 +323,11 @@ function render(){
      '<div class="legend"><span><i></i>'+esc(DATA.name)+'</span><span><i class="d"></i>반 평균</span></div></div>';
 
   // 항목별
-  h+='<div class="card"><h2>평가 항목별 점수 <span style="font-size:11px;color:#8a909a;font-weight:400">('+(latest+1)+'회 기준)</span></h2>';
+  h+='<div class="card"><h2>평가 항목별 점수 <span style="font-size:12px;color:#8a909a;font-weight:400">'+(latest+1)+'회차 답안</span></h2>';
   ITEMS.forEach(function(n){
     var r=DATA.rows[n]||[]; var m=(DATA.oldScale?MAX_OLD:MAX_NEW)[n]; var v=r[latest];
     if(v===null||v===undefined) return;
-    h+='<div class="bar"><div class="bl"><b>'+n+'</b><span>'+fmt(v)+' / '+m+'</span></div>'+
+    h+='<div class="bar"><div class="bl"><b>'+n+'</b><span>'+fmt(v)+'점<small>'+m+'점 만점</small></span></div>'+
        '<div class="track"><div class="fill" style="width:'+Math.min(100,v/m*100)+'%"></div></div></div>';
   });
   h+='</div>';
