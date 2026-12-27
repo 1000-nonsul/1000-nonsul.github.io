@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>바로가기</title>
+<meta name="apple-mobile-web-app-title" content="바로가기">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;background:#f4f6fc;color:#1b1d24;text-align:center;line-height:1.6;word-break:keep-all;font:17px -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+img{width:112px;height:112px;border-radius:25px}
+p{margin:0;max-width:340px}
+a{color:#2f56d8}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="add" hidden><img src="apple-touch-icon.png" alt=""><p style="margin:18px auto">공유 단추를 누르고 <b>홈 화면에 추가</b>를 고르세요.</p><a id="go">추가하지 않고 열기</a></div>
+<p id="none" hidden>주소가 올바르지 않습니다. 받은 링크를 다시 눌러 주세요.</p>
+<script>
+// 열 곳과 이름은 주소의 # 뒤에서 읽음(#번호&이름). # 뒤는 서버로 보내지지 않고 이 저장소에도 적지 않음
+// '#add&번호&이름'으로 열면 추가 안내를 보이고, 주소에서 add를 떼어 홈 화면에는 바로 넘어가는 주소가 저장되게 함
+(function () {
+  var part = location.hash.slice(1).split('&'), add = part[0] === 'add'; if (add) part.shift();
+  var id = part[0] || '', name = ''; try { name = decodeURIComponent(part[1] || '').slice(0, 12); } catch (e) { }
+  if (!/^AKfycb[\w-]{40,90}$/.test(id)) { document.getElementById('none').hidden = false; return; }
+  var to = 'https://script.google.com/a/~/macros/s/' + id + '/exec?v=pen';
+  if (name) { document.title = name; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = name; }
+  if (!add) { location.replace(to); return; }
+  history.replaceState(null, '', '#' + part.join('&'));
+  document.getElementById('go').href = to; document.getElementById('add').hidden = false;
+})();
+</script>
+</body>
+</html>
