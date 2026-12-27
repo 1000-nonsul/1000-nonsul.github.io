@@ -894,7 +894,7 @@ function noteCard(){
   if(n.closed) h+='<p class="lock">'+(c?'':'이번 주에 올린 필기가 없습니다. ')+NOTE_ERR.late+'</p>';
   else if(n.locked) h+='<p class="lock">'+NOTE_ERR.locked+'</p>';
   h+='<div class="msg" id="nkm">'+esc(NB.msg)+'</div>';
-  return h+(done?'':'<p class="why">매달 필기의 왕을 선정해 다음 달 수강료의 절반을 지원합니다. 올린 필기는 결석한 학생에게 이름 없이 제공될 수 있습니다.</p>')+'</div>';
+  return h+(done?'':'<p class="why">매달 필기의 왕을 선정해 소정의 장학금을 지원합니다. 올린 필기는 결석한 학생에게 이름 없이 제공될 수 있습니다.</p>')+'</div>';
 }
 // 결석한 주에 제공하는 필기. 이름은 서버가 보내지 않음
 function kingCard(){
