@@ -43,6 +43,7 @@ details[open] summary span{transform:rotate(180deg)}
 .legend i{display:inline-block;width:16px;height:0;border-top:2.4px solid #4a4892;vertical-align:middle;margin-right:4px}
 .legend i.d{border-top:2.4px dashed #9aa3b0}
 .bar{margin-bottom:14px}
+.bl small{margin-right:8px;font-size:12px;font-weight:400;color:#8a4b00}
 .bl.sum{border-top:1px solid #e8ebf0;padding-top:12px;margin:0;font-size:15px}
 .bl{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
 .bl span{color:#4a4892;font-weight:700}
@@ -257,6 +258,7 @@ var TKEY = '';   // 비밀번호를 확인한 기기의 열쇠
 var TL = null, TC = 0, TQ = '', VIEW = 'report';
 var DATA = REPORTS ? REPORTS[0] : null;
 var MAX_NEW = {'문장력':17,'이해력':21,'논리력':21,'창의력':26};   // 기본 15 + 항목 85 = 100
+var BASE_NAME = '답안 분량';   // 시트의 '기본' 줄을 화면에서 부르는 이름(15점에서 분량 감점을 뺀 값)
 var MAX_OLD = {'문장력':20,'이해력':25,'논리력':25,'창의력':30};   // 기본이 감점만 적는 칸이던 예전 과정
 var ITEMS = ['문장력','이해력','논리력','창의력'];
 
@@ -327,7 +329,7 @@ function render(){
   (DATA.oldScale?ITEMS:['기본'].concat(ITEMS)).forEach(function(n){   // 예전 과정의 기본은 감점만 적는 칸이라 막대로 그리지 않음
     var r=DATA.rows[n]||[]; var m=n==='기본'?15:(DATA.oldScale?MAX_OLD:MAX_NEW)[n]; var v=r[latest];
     if(v===null||v===undefined) return;
-    h+='<div class="bar"><div class="bl"><b>'+n+'</b><span>'+fmt(v)+'점</span></div>'+
+    h+='<div class="bar"><div class="bl"><b>'+(n==='기본'?BASE_NAME:n)+'</b><span>'+(n==='기본'&&v<15?'<small>분량 부족 '+fmt(15-v)+'점 감점</small>':'')+fmt(v)+'점</span></div>'+
        '<div class="track"><div class="fill" style="width:'+Math.max(0,Math.min(100,v/m*100))+'%"></div></div></div>';
   });
   var cut=DATA.oldScale&&(DATA.rows['기본']||[])[latest];
@@ -978,7 +980,7 @@ function scoreTable(cols,isVoid){
   h+='</tr>';
   ['기본','문장력','이해력','논리력','창의력','총점'].forEach(function(n){
     var r=DATA.rows[n]||[];
-    h+='<tr class="'+(n==='총점'?'tot':'')+'"><td class="h">'+(n==='기본'&&DATA.oldScale?'기본(감점)':n)+'</td>';
+    h+='<tr class="'+(n==='총점'?'tot':'')+'"><td class="h">'+(n==='기본'?(DATA.oldScale?'감점':BASE_NAME):n)+'</td>';
     for(var x=0;x<cols;x++) h+=(n==='총점'&&isVoid(x))?'<td class="nv">채점<br>불가</td>':'<td>'+fmt(r[x])+'</td>';
     h+='</tr>';
   });
