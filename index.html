@@ -14,6 +14,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+// 선생님 화면(?t=…)으로 열었을 때만 홈 화면 아이콘과 이름을 '상담'용으로 바꿈. 학생 화면은 위의 것을 그대로 씀
+if (/[?&]t=[^&]/.test(location.search)) (function () {
+  function set(sel, k, v) { document.querySelector(sel)[k] = v; }
+  document.title = '천승홍상담';
+  set('meta[name="apple-mobile-web-app-title"]', 'content', '천승홍상담');
+  set('meta[name="application-name"]', 'content', '천승홍상담');
+  set('link[rel="apple-touch-icon"]', 'href', 'sangdam-touch-icon.png');
+  set('link[rel="icon"]', 'href', 'sangdam-favicon.png');
+  set('link[rel="manifest"]', 'href', 'sangdam.webmanifest');
+})();
+</script>
 <style>
 html,body{margin:0;height:100%;background:#f2f3f5}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
