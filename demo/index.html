@@ -43,7 +43,7 @@ details[open] summary span{transform:rotate(180deg)}
 .legend i{display:inline-block;width:16px;height:0;border-top:2.4px solid #4a4892;vertical-align:middle;margin-right:4px}
 .legend i.d{border-top:2.4px dashed #9aa3b0}
 .bar{margin-bottom:14px}
-.bar .bl small{margin-left:6px;font-size:12px;font-weight:400;color:#6b7280}
+.bl.sum{border-top:1px solid #e8ebf0;padding-top:12px;margin:0;font-size:15px}
 .bl{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
 .bl span{color:#4a4892;font-weight:700}
 .track{position:relative;height:10px;background:#e8ebf0;border-radius:5px}
@@ -324,13 +324,15 @@ function render(){
 
   // 항목별
   h+='<div class="card"><h2>평가 항목별 점수 <span style="font-size:12px;color:#8a909a;font-weight:400">'+(latest+1)+'회차 답안</span></h2>';
-  ITEMS.forEach(function(n){
-    var r=DATA.rows[n]||[]; var m=(DATA.oldScale?MAX_OLD:MAX_NEW)[n]; var v=r[latest];
+  (DATA.oldScale?ITEMS:['기본'].concat(ITEMS)).forEach(function(n){   // 예전 과정의 기본은 감점만 적는 칸이라 막대로 그리지 않음
+    var r=DATA.rows[n]||[]; var m=n==='기본'?15:(DATA.oldScale?MAX_OLD:MAX_NEW)[n]; var v=r[latest];
     if(v===null||v===undefined) return;
-    h+='<div class="bar"><div class="bl"><b>'+n+'</b><span>'+fmt(v)+'점<small>'+m+'점 만점</small></span></div>'+
-       '<div class="track"><div class="fill" style="width:'+Math.min(100,v/m*100)+'%"></div></div></div>';
+    h+='<div class="bar"><div class="bl"><b>'+n+'</b><span>'+fmt(v)+'점</span></div>'+
+       '<div class="track"><div class="fill" style="width:'+Math.max(0,Math.min(100,v/m*100))+'%"></div></div></div>';
   });
-  h+='</div>';
+  var cut=DATA.oldScale&&(DATA.rows['기본']||[])[latest];
+  if(cut) h+='<div class="bar"><div class="bl"><b>감점</b><span>'+fmt(cut)+'점</span></div></div>';
+  h+='<div class="bl sum"><b>총점</b><span>'+fmt(tot[latest])+'점</span></div></div>';
 
   // 회차별 표
   h+=scoreTable(Math.max(lastRound,latest+1,voids.length?voids[voids.length-1]+1:0),isVoid);
