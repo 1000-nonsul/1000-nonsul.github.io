@@ -177,7 +177,10 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
   .head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .leave{text-align:center;margin:18px 12px 0}
-.leave button+button{margin-left:8px}
+.head .pwo{font:inherit;font-size:12.5px;margin-top:10px;padding:7px 12px;border:1px solid rgba(255,255,255,.55);border-radius:20px;background:transparent;color:#fff}
+.pw h2{display:flex;justify-content:space-between;align-items:center}
+.pw h2 button{font-size:13px;padding:6px 12px;border:1px solid #cfd4dc;border-radius:10px;background:#fff;color:#5a6170}
+.pw label small{display:block;font-size:12px;color:#7a808a;margin-top:2px}
 .pw p{font-size:13.5px;color:#555;line-height:1.6;margin:0 0 12px}
 .pw .who{display:flex;gap:6px}
 .pw .who button{font-size:14px;padding:8px 18px;border:1px solid #cfd4dc;border-radius:20px;background:#fff;color:#555}
@@ -188,7 +191,7 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
 .pw #pwb:disabled{opacity:.6}
 .pw .err{color:#c4670f;font-size:13px;line-height:1.5;min-height:18px;margin-top:10px}
 .leave button{font-size:13px;padding:9px 16px;border:1px solid #cfd4dc;border-radius:10px;background:#fff;color:#5a6170}
-@media print{.leave,.pw{display:none}}
+@media print{.leave,.pw,.head .pwo{display:none}}
 .sh button{font-size:14px;font-weight:600;padding:9px 18px;margin:0 8px 8px 0;border:1px solid #5c5aa3;border-radius:10px;background:#fff;color:#4a4892}
 #sv{position:fixed;inset:0;background:#e6e7ec;z-index:9;display:flex;flex-direction:column}
 #sv .bar2{display:flex;align-items:center;gap:8px;background:#5c5aa3;color:#fff;padding:10px 12px;font-size:15px;font-weight:700}
@@ -291,7 +294,8 @@ function render(){
   var latest=done.length?done[done.length-1]:null;
   var first=done.length?done[0]:null;
 
-  var h=head(esc(DATA.name)+' 학생 성적표','<div class="sub">'+esc(DATA.course)+'</div>');
+  var pw=!TEACHER&&DATA.key;
+  var h=head(esc(DATA.name)+' 학생 성적표','<div class="sub">'+esc(DATA.course)+'</div>'+(pw?'<button type="button" class="pwo" id="pwo" onclick="openPin()">비밀번호 바꾸기</button>':''))+(pw?'<div id="pw"></div>':'');
   if(REPORTS&&REPORTS.length>1){
     h+='<div class="tabs">'+REPORTS.map(function(r,i){return '<button class="'+(r===DATA?'on':'')+'" onclick="pick('+i+')">'+esc(r.course)+'</button>';}).join('')+'</div>';
   }
@@ -796,7 +800,7 @@ function renderLogin(){
   app.innerHTML=head('성적표','')+'<div class="login">'+
     (BAD_LINK?'<p class="err" style="margin-top:0">이 링크는 더 이상 사용할 수 없습니다. 아래에서 다시 로그인해 주세요.</p>':'')+
     '<p class="intro">로고스 논술구술학원 논술 대표강사 천승홍 선생님입니다. 제자들과의 부단한 소통을 중시하는 \'소통 강화형 논술\'로 진정한 창의성과 논리성의 길로 나아갑니다.</p>'+
-    '<p>학생 이름과 학생 또는 학부모 연락처 뒷자리 4자리를 입력해 주세요. 비밀번호를 바꿨다면 뒷자리 대신 새 비밀번호를 입력해 주세요.</p>'+
+    '<p>학생 이름과 학생 또는 학부모 연락처 뒷자리 4자리를 입력해 주세요. 비밀번호를 바꾸었다면 새 비밀번호를 입력해 주세요.</p>'+
     '<form id="f" autocomplete="off"><label for="n">학생 이름</label><input id="n" maxlength="20" placeholder="홍길동">'+
     '<label for="p">연락처 뒷자리 4자리</label><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234">'+
     '<button id="b" type="submit">성적표 보기</button><div class="err" id="e"></div></form></div>';
@@ -1077,41 +1081,36 @@ var REMEMBERED=false, RKEY='cn_keys';
 function savedKeys(){ try{ var v=JSON.parse(kept(RKEY)||'[]'); return Array.isArray(v)?v.filter(function(x){return typeof x==='string'&&x;}).slice(0,6):[]; }catch(e){ return []; } }
 function remember(list){ try{ var k=list.map(function(r){return r.key;}).filter(String); if(k.length){ keep(RKEY,JSON.stringify(k)); REMEMBERED=true; } }catch(e){} }
 function forget(){ keep(RKEY,''); REMEMBERED=false; REPORTS=null; DATA=null; VIEW='report'; render(); window.scrollTo(0,0); }
-function leaveBar(){
-  var pw=!TEACHER&&DATA&&DATA.key;
-  return (pw?'<div id="pw"></div>':'')+(pw||REMEMBERED?'<div class="leave">'+(pw?'<button type="button" id="pwo" onclick="openPin()">비밀번호 바꾸기</button>':'')+
-    (REMEMBERED?'<button type="button" onclick="forget()">다른 학생으로 보기</button>':'')+'</div>':'');
-}
+function leaveBar(){ return REMEMBERED?'<div class="leave"><button type="button" onclick="forget()">다른 학생으로 보기</button></div>':''; }
 /* ---------- 비밀번호 바꾸기 ---------- */
-var PIN_ERR={bad:'지금 비밀번호가 맞지 않습니다. 학생과 학부모 가운데 바르게 골랐는지도 확인해 주세요.',locked:'여러 번 틀려 잠시 바꿀 수 없습니다. 10분 뒤에 다시 시도해 주세요.',same:'지금과 다른 숫자로 정해 주세요.',
-  taken:'이 숫자는 쓸 수 없습니다. 다른 숫자로 정해 주세요.',none:'등록된 연락처가 없어 바꿀 수 없습니다. 선생님께 말씀해 주세요.',nomatch:'화면을 닫고 다시 로그인해 주세요.',input:'숫자 4자리로 입력해 주세요.'};
+var PIN_ERR={bad:'현재 비밀번호가 맞지 않습니다. 학생과 학부모 중 바르게 선택했는지도 확인해 주세요.',locked:'여러 번 틀려 잠시 바꿀 수 없습니다. 10분 뒤에 다시 시도해 주세요.',same:'현재 비밀번호와 다른 숫자로 정해 주세요.',
+  taken:'이 숫자는 쓸 수 없습니다. 다른 숫자로 정해 주세요.',none:'등록된 연락처가 없어 비밀번호를 바꿀 수 없습니다. 선생님께 말씀해 주세요.',nomatch:'화면을 닫고 다시 로그인해 주세요.',input:'비밀번호는 숫자 4자리로 입력해 주세요.'};
 function openPin(){
   var box=document.getElementById('pw'), key=DATA.key, who='';
   if(box.innerHTML){ box.innerHTML=''; return; }
   function field(id,name){ return '<label for="'+id+'">'+name+'</label><input id="'+id+'" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">'; }
-  box.innerHTML='<div class="card pw"><h2>비밀번호 바꾸기</h2><p>학생과 학부모의 비밀번호는 따로 바꿉니다. 바꾼 적이 없으면 지금 비밀번호는 본인 연락처 뒷자리 4자리입니다.</p>'+
-    '<form id="pwf" autocomplete="off"><div class="who"><button type="button" data-pw="학생">학생</button><button type="button" data-pw="학부모">학부모</button></div>'+
-    field('pw0','지금 비밀번호')+field('pw1','새 비밀번호 (숫자 4자리)')+field('pw2','새 비밀번호 한 번 더')+
+  box.innerHTML='<div class="card pw"><h2>비밀번호 바꾸기<button type="button" onclick="openPin()">닫기</button></h2>'+
+    '<form id="pwf" autocomplete="off"><label>누구의 비밀번호를 바꾸시나요?</label><div class="who"><button type="button" data-pw="학생">학생</button><button type="button" data-pw="학부모">학부모</button></div>'+
+    field('pw0','현재 비밀번호<small>처음 바꿀 때는 연락처 뒷자리 4자리를 입력해 주세요.</small>')+field('pw1','새 비밀번호 (숫자 4자리)')+field('pw2','새 비밀번호 확인')+
     '<button id="pwb" type="submit">바꾸기</button><div class="err" id="pwe" role="alert"></div></form></div>';
   var v=function(id){ return document.getElementById(id).value.trim(); }, e=document.getElementById('pwe'), b=document.getElementById('pwb'), L=box.querySelectorAll('[data-pw]');
   [].forEach.call(L,function(x){ x.onclick=function(){ who=x.getAttribute('data-pw'); [].forEach.call(L,function(y){ y.classList.toggle('on',y===x); }); }; });
   document.getElementById('pwf').onsubmit=function(ev){
     ev.preventDefault();
     var a=v('pw0'), n=v('pw1');
-    if(!who){ e.textContent='학생과 학부모 가운데 하나를 골라 주세요.'; return; }
+    if(!who){ e.textContent='학생 또는 학부모를 선택해 주세요.'; return; }
     if(!/^\d{4}$/.test(a)||!/^\d{4}$/.test(n)){ e.textContent=PIN_ERR.input; return; }
-    if(n!==v('pw2')){ e.textContent='새 비밀번호 두 칸이 서로 다릅니다.'; return; }
+    if(n!==v('pw2')){ e.textContent='새 비밀번호가 서로 다릅니다. 다시 확인해 주세요.'; return; }
     if(n===a){ e.textContent=PIN_ERR.same; return; }
     b.disabled=true; e.textContent='';
     google.script.run.withSuccessHandler(function(res){
       b.disabled=false;
       if(!res||!res.ok){ e.textContent=PIN_ERR[res&&res.error]||'바꾸지 못했습니다. 다시 눌러 주세요.'; return; }
       var o=who==='학생'?'학부모':'학생';
-      box.innerHTML='<div class="card pw"><h2>'+who+' 비밀번호를 바꿨습니다</h2><p>다음에 로그인할 때부터 새 비밀번호를 입력해 주세요.'+
-        (res.otherSame?' '+o+' 비밀번호는 바뀌지 않아, 전에 쓰던 번호로도 아직 로그인할 수 있습니다. 그 번호를 더 쓰지 않으려면 '+o+' 비밀번호도 바꿔 주세요.':'')+'</p></div>';
+      box.innerHTML='<div class="card pw"><h2>'+who+' 비밀번호를 바꿨습니다</h2><p>다음 로그인부터 새 비밀번호를 입력해 주세요.'+
+        (res.otherSame?'<br>'+o+' 비밀번호는 전에 쓰던 번호 그대로입니다. 그 번호로 로그인할 수 없게 하려면 '+o+' 비밀번호도 바꿔 주세요.':'')+'</p></div>';
     }).withFailureHandler(function(){ b.disabled=false; e.textContent='연결이 원활하지 않습니다. 새 비밀번호로 바뀌었을 수도 있으니 잠시 뒤에 다시 확인해 주세요.'; }).changePin(key,who,a,n);
   };
-  box.scrollIntoView({block:'nearest'});
 }
 function start(){
   if(TEACHER){ teacherStart(); return; }
