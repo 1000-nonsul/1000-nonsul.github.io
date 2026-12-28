@@ -66,7 +66,7 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
 .nt .badge{font-size:11px;font-weight:700;color:#fff;background:#ee8a1f;border-radius:6px;padding:2px 7px}
 .nt .nb{font-size:13.5px;color:#444;line-height:1.65;margin-top:5px;word-break:keep-all}
 .nt .imp .nh b{color:#b5600a}
-.nt .nb .key{font-weight:700;color:#4a4892}
+.nt .nb .key{font-size:14px;font-weight:700;color:#4a4892}
 .nt .lk{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:10px 14px;margin:8px 0 0;border:1px solid #d9d8ec;border-radius:10px;background:#f4f4fa;color:#4a4892;font-size:14px;font-weight:700;line-height:1.4;text-decoration:none;word-break:keep-all}
 .nt .lk svg{flex:none}
 .login p{font-size:13.5px;color:#555;line-height:1.6;margin:0 0 16px}
@@ -178,6 +178,7 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
 }
 .leave{text-align:center;margin:18px 12px 0}
 .head .pwo{font:inherit;font-size:12.5px;margin-top:10px;padding:7px 12px;border:1px solid rgba(255,255,255,.55);border-radius:20px;background:transparent;color:#fff}
+.head .pwa{font-size:12px;line-height:1.5;margin:7px 0 0;opacity:.92;word-break:keep-all}
 .pw h2{display:flex;justify-content:space-between;align-items:center}
 .pw h2 button{font-size:13px;padding:6px 12px;border:1px solid #cfd4dc;border-radius:10px;background:#fff;color:#5a6170}
 .pw label small{display:block;font-size:12px;color:#7a808a;margin-top:2px}
@@ -188,7 +189,7 @@ tr.tot td{font-weight:700;color:#4a4892;border-bottom:none}
 .pw #pwb:disabled{opacity:.6}
 .pw .err{color:#c4670f;font-size:13px;line-height:1.5;min-height:18px;margin-top:10px}
 .leave button{font-size:13px;padding:9px 16px;border:1px solid #cfd4dc;border-radius:10px;background:#fff;color:#5a6170}
-@media print{.leave,.pw,.head .pwo{display:none}}
+@media print{.leave,.pw,.head .pwo,.head .pwa{display:none}}
 .sh button{font-size:14px;font-weight:600;padding:9px 18px;margin:0 8px 8px 0;border:1px solid #5c5aa3;border-radius:10px;background:#fff;color:#4a4892}
 #sv{position:fixed;inset:0;background:#e6e7ec;z-index:9;display:flex;flex-direction:column}
 #sv .bar2{display:flex;align-items:center;gap:8px;background:#5c5aa3;color:#fff;padding:10px 12px;font-size:15px;font-weight:700}
@@ -292,7 +293,7 @@ function render(){
   var first=done.length?done[0]:null;
 
   var pw=!TEACHER&&DATA.key;
-  var h=head(esc(DATA.name)+' 학생 성적표','<div class="sub">'+esc(DATA.course)+'</div>'+(pw?'<button type="button" class="pwo" id="pwo" onclick="openPin()">비밀번호 바꾸기</button>':''))+(pw?'<div id="pw"></div>':'');
+  var h=head(esc(DATA.name)+' 학생 성적표','<div class="sub">'+esc(DATA.course)+'</div>'+(pw?'<button type="button" class="pwo" id="pwo" onclick="openPin()">비밀번호 바꾸기</button>'+(PIN_ASK&&DATA.pinAsk?'<p class="pwa" id="pwa">아직 처음 비밀번호(연락처 뒷자리)를 쓰고 있습니다. 숫자 6자리로 바꾸시기를 권합니다.</p>':''):''))+(pw?'<div id="pw"></div>':'');
   if(REPORTS&&REPORTS.length>1){
     h+='<div class="tabs">'+REPORTS.map(function(r,i){return '<button class="'+(r===DATA?'on':'')+'" onclick="pick('+i+')">'+esc(r.course)+'</button>';}).join('')+'</div>';
   }
@@ -360,12 +361,13 @@ function render(){
 var QWHO='학생';
 // '안내' 탭 내용에서 '이름 https://주소'로 쓴 줄은 이름이 적힌 버튼으로 나옴(https만)
 var ARROW='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7.5 8.5"/></svg>';
+// ※로 시작하는 줄은 소제목. 화면에서는 ※를 떼고 굵게만 보임
 function noticeBody(t){
   var out='', br='';   // 버튼 앞뒤에는 줄바꿈을 넣지 않음
   String(t).split('\n').forEach(function(l){
     var m=l.match(/^(.*\S)?\s*(https:\/\/[^\s<>"']+)\s*$/);
     if(m){ out+='<a class="lk" href="'+esc(m[2])+'" target="_blank" rel="noopener noreferrer"><span>'+esc(m[1]||'바로 가기')+'</span>'+ARROW+'</a>'; br=''; return; }
-    out+=br+(/^\s*※/.test(l)?'<span class="key">'+esc(l)+'</span>':esc(l)); br='<br>';
+    out+=br+(/^\s*※/.test(l)?'<span class="key">'+esc(l.replace(/^\s*※\s*/,''))+'</span>':esc(l)); br='<br>';
   });
   return out;
 }
@@ -797,9 +799,9 @@ function renderLogin(){
   app.innerHTML=head('성적표','')+'<div class="login">'+
     (BAD_LINK?'<p class="err" style="margin-top:0">이 링크는 더 이상 사용할 수 없습니다. 아래에서 다시 로그인해 주세요.</p>':'')+
     '<p class="intro">로고스 논술구술학원 논술 대표강사 천승홍 선생님입니다. 제자들과의 부단한 소통을 중시하는 \'소통 강화형 논술\'로 진정한 창의성과 논리성의 길로 나아갑니다.</p>'+
-    '<p>학생 이름과 학생 또는 학부모 연락처 뒷자리 4자리를 입력해 주세요. 비밀번호를 바꾸었다면 새 비밀번호 6자리를 입력해 주세요.</p>'+
+    '<p>처음에는 학생 또는 학부모 연락처 뒷자리 4자리로 로그인합니다. 다른 사람이 성적표를 볼 수 없도록, 로그인한 뒤 이름 아래 [비밀번호 바꾸기]에서 숫자 6자리로 바꾸시기를 권합니다.</p>'+
     '<form id="f" autocomplete="off"><label for="n">학생 이름</label><input id="n" maxlength="20" placeholder="홍길동">'+
-    '<label for="p">연락처 뒷자리 4자리 또는 새 비밀번호</label><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="1234">'+
+    '<label for="p">비밀번호 (연락처 뒷자리 4자리 또는 바꾼 비밀번호 6자리)</label><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="1234">'+
     '<button id="b" type="submit">성적표 보기</button><div class="err" id="e"></div></form></div>';
   document.getElementById('f').onsubmit=function(ev){
     ev.preventDefault();
@@ -1081,6 +1083,7 @@ function remember(list){ try{ var k=list.map(function(r){return r.key;}).filter(
 function forget(){ keep(RKEY,''); REMEMBERED=false; REPORTS=null; DATA=null; VIEW='report'; render(); window.scrollTo(0,0); }
 function leaveBar(){ return REMEMBERED?'<div class="leave"><button type="button" onclick="forget()">다른 학생으로 보기</button></div>':''; }
 /* ---------- 비밀번호 바꾸기 ---------- */
+var PIN_ASK=true;   // 아직 바꾸지 않은 사람에게 권하는 한 줄. 빼려면 false
 var PIN_ERR={bad:'현재 비밀번호가 맞지 않습니다. 다시 확인해 주세요.',locked:'여러 번 틀려 잠시 바꿀 수 없습니다. 10분 뒤에 다시 시도해 주세요.',same:'현재 비밀번호와 다른 숫자로 정해 주세요.',
   taken:'이 숫자는 쓸 수 없습니다. 다른 숫자로 정해 주세요.',nomatch:'화면을 닫고 다시 로그인해 주세요.',input:'새 비밀번호는 숫자 6자리로 입력해 주세요.',now:'현재 비밀번호를 다시 확인해 주세요. 처음 바꿀 때는 연락처 뒷자리 4자리입니다.'};
 function openPin(){
@@ -1103,6 +1106,7 @@ function openPin(){
     google.script.run.withSuccessHandler(function(res){
       b.disabled=false;
       if(!res||!res.ok){ e.textContent=PIN_ERR[res&&res.error]||'바꾸지 못했습니다. 다시 눌러 주세요.'; return; }
+      REPORTS.forEach(function(r){ r.pinAsk=false; }); var ask=document.getElementById('pwa'); if(ask) ask.parentNode.removeChild(ask);
       var w=res.who, o=w==='학생'?'학부모는':'학생은';
       box.innerHTML='<div class="card pw"><h2>비밀번호를 바꿨습니다</h2><p>다음 로그인부터 새 비밀번호를 입력해 주세요.<br>'+
         (w==='함께'?'학생과 학부모가 함께 쓰는 비밀번호이니 서로 알려 주세요.':w+' 비밀번호만 바뀌었습니다. '+o+' 쓰던 번호로 그대로 로그인하면 됩니다.')+'</p></div>';
