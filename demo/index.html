@@ -800,15 +800,16 @@ function renderLogin(){
   app.innerHTML=head('성적표','')+'<div class="login">'+
     (BAD_LINK?'<p class="err" style="margin-top:0">이 링크는 더 이상 사용할 수 없습니다. 아래에서 다시 로그인해 주세요.</p>':'')+
     '<p class="intro">로고스 논술구술학원 논술 대표강사 천승홍 선생님입니다. 제자들과의 부단한 소통을 중시하는 \'소통 강화형 논술\'로 진정한 창의성과 논리성의 길로 나아갑니다.</p>'+
-    '<p>학생 이름과 학생 또는 학부모 연락처 뒷자리 4자리를 입력해 주세요. 비밀번호를 바꾸었다면 새 비밀번호를 입력해 주세요.</p>'+
+    '<p>학생 이름과 학생 또는 학부모 연락처 뒷자리 4자리를 입력해 주세요. 비밀번호를 바꾸었다면 새 비밀번호 6자리를 입력해 주세요.</p>'+
     '<form id="f" autocomplete="off"><label for="n">학생 이름</label><input id="n" maxlength="20" placeholder="홍길동">'+
-    '<label for="p">연락처 뒷자리 4자리</label><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1234">'+
+    '<label for="p">연락처 뒷자리 4자리 또는 새 비밀번호</label><input id="p" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="1234">'+
     '<button id="b" type="submit">성적표 보기</button><div class="err" id="e"></div></form></div>';
   document.getElementById('f').onsubmit=function(ev){
     ev.preventDefault();
     var n=document.getElementById('n').value.replace(/\s+/g,''), p=document.getElementById('p').value.replace(/\D/g,'');
     var e=document.getElementById('e'), b=document.getElementById('b');
-    if(!n||p.length!==4){ e.textContent='이름과 연락처 뒷자리 4자리를 모두 입력해 주세요.'; return; }
+    if(!n||!p){ e.textContent='이름과 번호를 모두 입력해 주세요.'; return; }
+    if(p.length!==4&&p.length!==6){ e.textContent='연락처 뒷자리는 4자리, 새 비밀번호는 6자리입니다. 번호를 다시 확인해 주세요.'; return; }
     b.disabled=true; e.textContent='';
     google.script.run.withSuccessHandler(function(res){
       b.disabled=false;
@@ -1084,14 +1085,14 @@ function forget(){ keep(RKEY,''); REMEMBERED=false; REPORTS=null; DATA=null; VIE
 function leaveBar(){ return REMEMBERED?'<div class="leave"><button type="button" onclick="forget()">다른 학생으로 보기</button></div>':''; }
 /* ---------- 비밀번호 바꾸기 ---------- */
 var PIN_ERR={bad:'현재 비밀번호가 맞지 않습니다. 학생과 학부모 중 바르게 선택했는지도 확인해 주세요.',locked:'여러 번 틀려 잠시 바꿀 수 없습니다. 10분 뒤에 다시 시도해 주세요.',same:'현재 비밀번호와 다른 숫자로 정해 주세요.',
-  taken:'이 숫자는 쓸 수 없습니다. 다른 숫자로 정해 주세요.',none:'등록된 연락처가 없어 비밀번호를 바꿀 수 없습니다. 선생님께 말씀해 주세요.',nomatch:'화면을 닫고 다시 로그인해 주세요.',input:'비밀번호는 숫자 4자리로 입력해 주세요.'};
+  taken:'이 숫자는 쓸 수 없습니다. 다른 숫자로 정해 주세요.',none:'등록된 연락처가 없어 비밀번호를 바꿀 수 없습니다. 선생님께 말씀해 주세요.',nomatch:'화면을 닫고 다시 로그인해 주세요.',input:'새 비밀번호는 숫자 6자리로 입력해 주세요.',now:'현재 비밀번호를 다시 확인해 주세요. 처음 바꿀 때는 연락처 뒷자리 4자리입니다.'};
 function openPin(){
   var box=document.getElementById('pw'), key=DATA.key, who='';
   if(box.innerHTML){ box.innerHTML=''; return; }
-  function field(id,name){ return '<label for="'+id+'">'+name+'</label><input id="'+id+'" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">'; }
+  function field(id,name){ return '<label for="'+id+'">'+name+'</label><input id="'+id+'" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off">'; }
   box.innerHTML='<div class="card pw"><h2>비밀번호 바꾸기<button type="button" onclick="openPin()">닫기</button></h2>'+
     '<form id="pwf" autocomplete="off"><label>누구의 비밀번호를 바꾸시나요?</label><div class="who"><button type="button" data-pw="학생">학생</button><button type="button" data-pw="학부모">학부모</button></div>'+
-    field('pw0','현재 비밀번호<small>처음 바꿀 때는 연락처 뒷자리 4자리를 입력해 주세요.</small>')+field('pw1','새 비밀번호 (숫자 4자리)')+field('pw2','새 비밀번호 확인')+
+    field('pw0','현재 비밀번호<small>처음 바꿀 때는 연락처 뒷자리 4자리를 입력해 주세요.</small>')+field('pw1','새 비밀번호 (숫자 6자리)')+field('pw2','새 비밀번호 확인')+
     '<button id="pwb" type="submit">바꾸기</button><div class="err" id="pwe" role="alert"></div></form></div>';
   var v=function(id){ return document.getElementById(id).value.trim(); }, e=document.getElementById('pwe'), b=document.getElementById('pwb'), L=box.querySelectorAll('[data-pw]');
   [].forEach.call(L,function(x){ x.onclick=function(){ who=x.getAttribute('data-pw'); [].forEach.call(L,function(y){ y.classList.toggle('on',y===x); }); }; });
@@ -1099,7 +1100,8 @@ function openPin(){
     ev.preventDefault();
     var a=v('pw0'), n=v('pw1');
     if(!who){ e.textContent='학생 또는 학부모를 선택해 주세요.'; return; }
-    if(!/^\d{4}$/.test(a)||!/^\d{4}$/.test(n)){ e.textContent=PIN_ERR.input; return; }
+    if(!/^(\d{4}|\d{6})$/.test(a)){ e.textContent=PIN_ERR.now; return; }
+    if(!/^\d{6}$/.test(n)){ e.textContent=PIN_ERR.input; return; }
     if(n!==v('pw2')){ e.textContent='새 비밀번호가 서로 다릅니다. 다시 확인해 주세요.'; return; }
     if(n===a){ e.textContent=PIN_ERR.same; return; }
     b.disabled=true; e.textContent='';
